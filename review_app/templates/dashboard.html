@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- Заголовок -->
+<div class="d-flex align-items-center mb-4">
+    <div>
+        <h4 class="mb-0 fw-bold">
+            <i class="fa-solid fa-chart-pie me-2 text-warning"></i>
+            {% if place %}{{ place.name }}{% else %}Аналитика отзывов{% endif %}
+        </h4>
+        {% if place %}<small class="text-muted">{{ place.address }}</small>{% endif %}
+    </div>
+</div>
+
+<!-- Карточки-статистика -->
+<div class="row mb-4 g-3">
+    <div class="col-md-3">
+        <div class="card text-white bg-dark h-100 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fa-solid fa-comments fa-3x opacity-75"></i>
+                <div>
+                    <div class="text-uppercase small fw-semibold opacity-75">Всего отзывов</div>
+                    <div class="display-6 fw-bold">{{ total }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning h-100 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fa-solid fa-star fa-3x opacity-75"></i>
+                <div>
+                    <div class="text-uppercase small fw-semibold opacity-75">Средний рейтинг</div>
+                    <div class="display-6 fw-bold">{{ avg_rating }}</div>
+                    <div class="small opacity-75">из 5</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success h-100 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fa-solid fa-thumbs-up fa-3x opacity-75"></i>
+                <div>
+                    <div class="text-uppercase small fw-semibold opacity-75">Положительных</div>
+                    <div class="display-6 fw-bold">{{ positive }}</div>
+                    <div class="small opacity-75">оценка 4–5 ★</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger h-100 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fa-solid fa-thumbs-down fa-3x opacity-75"></i>
+                <div>
+                    <div class="text-uppercase small fw-semibold opacity-75">Отрицательных</div>
+                    <div class="display-6 fw-bold">{{ negative }}</div>
+                    <div class="small opacity-75">оценка 1–2 ★</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Строка 1: распределение рейтингов + тональность -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-chart-bar me-2 text-warning"></i>Распределение оценок
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="ratingChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-chart-pie me-2 text-success"></i>Тональность
+                </h5>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                <canvas id="sentimentDoughnut" style="max-height:240px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Строка 2: ответы колледжа + наличие текста -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-reply me-2 text-primary"></i>Ответы колледжа
+                </h5>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center gap-3">
+                <canvas id="replyDoughnut" style="max-height:200px;"></canvas>
+                <div class="text-center">
+                    <div class="fw-bold fs-4 text-primary">{{ reply_percent }}%</div>
+                    <div class="text-muted small">отзывов получили ответ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-pen me-2 text-info"></i>Отзывы с текстом
+                </h5>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center gap-3">
+                <canvas id="textDoughnut" style="max-height:200px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-trophy me-2 text-warning"></i>Быстрая статистика
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fa-solid fa-star text-warning me-1"></i>5 звёзд</span>
+                        <strong class="text-success">{{ five_star }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fa-solid fa-star text-danger me-1"></i>1 звезда</span>
+                        <strong class="text-danger">{{ one_star }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fa-solid fa-reply text-primary me-1"></i>С ответом</span>
+                        <strong class="text-primary">{{ with_reply }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fa-solid fa-thumbs-up text-success me-1"></i>Позитивных</span>
+                        <strong class="text-success">{{ positive }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fa-solid fa-thumbs-down text-danger me-1"></i>Негативных</span>
+                        <strong class="text-danger">{{ negative }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Топ отзывы -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">
+            <i class="fa-solid fa-fire me-2 text-danger"></i>Топ отзывы (по лайкам и рейтингу)
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Автор</th>
+                        <th>Оценка</th>
+                        <th>Отзыв</th>
+                        <th>Ответ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in top_reviews %}
+                    <tr>
+                        <td class="fw-semibold text-nowrap">{{ r.author_name }}</td>
+                        <td class="text-nowrap">
+                            {% if r.rating == 5 %}<span class="badge bg-success">★ {{ r.rating }}</span>
+                            {% elif r.rating == 4 %}<span class="badge bg-info">★ {{ r.rating }}</span>
+                            {% elif r.rating == 3 %}<span class="badge bg-warning text-dark">★ {{ r.rating }}</span>
+                            {% elif r.rating == 2 %}<span class="badge bg-orange" style="background:#fd7e14">★ {{ r.rating }}</span>
+                            {% else %}<span class="badge bg-danger">★ {{ r.rating }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.text|truncatechars:120 }}</td>
+                        <td>
+                            {% if r.has_reply %}
+                                <span class="badge bg-primary"><i class="fa-solid fa-check me-1"></i>Есть</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Нет</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-3">Нет данных</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ── 1. Столбчатая — распределение оценок ─────────────────────────
+    new Chart(document.getElementById('ratingChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: {{ rating_labels_json|safe }},
+            datasets: [{
+                label: 'Количество отзывов',
+                data:  {{ rating_counts_json|safe }},
+                backgroundColor: {{ rating_bg_json|safe }},
+                borderRadius: 6,
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y} отзывов` } }
+            },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+
+    // ── 2. Тональность ────────────────────────────────────────────────
+    new Chart(document.getElementById('sentimentDoughnut').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Позитивные (4–5★)', 'Нейтральные (3★)', 'Негативные (1–2★)'],
+            datasets: [{
+                data: {{ sentiment_counts_json|safe }},
+                backgroundColor: ['#198754', '#ffc107', '#dc3545'],
+                borderWidth: 2, hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true, cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                            return ` ${ctx.label}: ${ctx.parsed} (${Math.round(ctx.parsed/total*100)}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ── 3. Ответы колледжа ────────────────────────────────────────────
+    new Chart(document.getElementById('replyDoughnut').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['С ответом', 'Без ответа'],
+            datasets: [{
+                data: {{ reply_counts_json|safe }},
+                backgroundColor: ['#0d6efd', '#dee2e6'],
+                borderWidth: 2, hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true, cutout: '65%',
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // ── 4. С текстом vs только оценка ────────────────────────────────
+    new Chart(document.getElementById('textDoughnut').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['С текстом', 'Только оценка'],
+            datasets: [{
+                data: {{ text_counts_json|safe }},
+                backgroundColor: ['#20c997', '#dee2e6'],
+                borderWidth: 2, hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true, cutout: '65%',
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+});
+</script>
+{% endblock %}
